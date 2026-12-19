@@ -4,17 +4,12 @@
   gitMinimal,
   fetchgit,
   stdenvNoCC,
-  python3,
 }:
 {
   manifest,
 }:
 let
-  manifest' =
-    if builtins.isPath manifest || builtins.hasContext manifest then
-      (lib.importTOML manifest)
-    else
-      manifest;
+  manifest' = if builtins.isAttrs manifest then manifest else lib.importTOML manifest;
   srcToFakeGit =
     { name, src }:
     stdenvNoCC.mkDerivation {
@@ -28,8 +23,11 @@ let
         git init
         git config user.email 'foo@example.com'
         git config user.name 'Foo Bar'
+        git config gc.auto 0
         git add -A
-        git commit -m 'Fake commit'
+        GIT_AUTHOR_DATE='1970-01-01T00:00:00Z' \
+          GIT_COMMITTER_DATE='1970-01-01T00:00:00Z' \
+          git commit -m 'Fake commit'
         git checkout -b manifest-rev
         git checkout --detach manifest-rev
       '';
@@ -60,8 +58,8 @@ let
   ) manifest'.manifest.projects;
   copyProjectsWithFakeGit = lib.concatStringsSep "\n" (
     map (project: ''
-      echo Copying project ${project.name} with fake git repo
-      __west2nix_copyProjectWithFakeGit ${project.src} ${project.fakegit} ${project.path}
+      echo Copying project ${lib.escapeShellArg project.name} with fake git repo
+      __west2nix_copyProjectWithFakeGit ${lib.escapeShellArg project.src} ${lib.escapeShellArg project.fakegit} ${lib.escapeShellArg project.path}
     '') projectsWithFakeGit
   );
 in
