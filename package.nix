@@ -1,10 +1,11 @@
-{ buildPythonApplication
-, lib
-, flit-core
-, tomlkit
-, pyyaml
-, west
-, nix-prefetch-git
+{
+  buildPythonApplication,
+  lib,
+  flit-core,
+  tomlkit,
+  pyyaml,
+  west,
+  nix-prefetch-git,
 }:
 let
   pyproject = lib.importTOML ./pyproject.toml;
@@ -13,15 +14,20 @@ buildPythonApplication {
   pname = "west2nix";
   inherit (pyproject.project) version;
 
-  format = "pyproject";
+  pyproject = true;
 
   src = ./.;
 
-  makeWrapperArgs = [ "--prefix PATH : ${nix-prefetch-git}/bin" ];
+  makeWrapperArgs = [
+    "--prefix"
+    "PATH"
+    ":"
+    "${nix-prefetch-git}/bin"
+  ];
 
-  nativeBuildInputs = [ flit-core ];
+  build-system = [ flit-core ];
 
-  propagatedBuildInputs = [
+  dependencies = [
     tomlkit
     pyyaml
     west
